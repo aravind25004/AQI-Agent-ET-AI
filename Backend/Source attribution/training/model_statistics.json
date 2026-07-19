@@ -1,0 +1,20 @@
+{
+    "Dataset": {
+        "Rows": 944511,
+        "Features": 24
+    },
+    "Models": {
+        "RandomForest": {
+            "R2": 0.840512,
+            "Weight": 0.359118
+        },
+        "ExtraTrees": {
+            "R2": 0.82117,
+            "Weight": 0.350854
+        },
+        "XGBoost": {
+            "R2": 0.678811,
+            "Weight": 0.290029
+        }
+    }
+}

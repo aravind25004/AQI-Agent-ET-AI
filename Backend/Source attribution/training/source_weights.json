@@ -1,0 +1,40 @@
+{
+    "Traffic": {
+        "population_count": 0.359931,
+        "population_density": 0.262004,
+        "road_density": 0.220242,
+        "distance_to_road": 0.157823
+    },
+    "Industry": {
+        "CO_satellite": 0.670111,
+        "distance_to_industry": 0.329889
+    },
+    "Fire": {
+        "CO_satellite": 0.39177,
+        "Aerosol_Index": 0.276665,
+        "distance_to_fire": 0.263276,
+        "fire_count": 0.068289
+    },
+    "Weather": {
+        "wind_speed": 0.25392,
+        "surface_pressure": 0.245754,
+        "temperature": 0.147696,
+        "humidity": 0.147459,
+        "wind_direction": 0.120804,
+        "rainfall": 0.084365
+    },
+    "Urban": {
+        "building_density": 0.24916,
+        "population_density": 0.23858,
+        "road_density": 0.200552,
+        "distance_to_hospital": 0.160646,
+        "distance_to_school": 0.151061
+    },
+    "Green": {
+        "distance_to_park": 1.0
+    },
+    "Atmospheric": {
+        "O3_satellite": 0.514792,
+        "Aerosol_Index": 0.485208
+    }
+}
