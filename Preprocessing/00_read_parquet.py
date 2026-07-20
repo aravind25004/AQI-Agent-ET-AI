@@ -50,5 +50,5 @@ def inspect_parquet(file_path):
     return df
 
 if __name__=="__main__":
-    parquet_file=r"E:/AQI Agents ET/processed_data/model_dataset.parquet"
+    parquet_file=r"D:\Projects\AQI-Agent-ET-AI\Backend\Source attribution\data\model_dataset.parquet"
     inspect_parquet(parquet_file)

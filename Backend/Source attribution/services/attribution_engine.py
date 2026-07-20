@@ -14,22 +14,28 @@ with open(SOURCE_WEIGHTS_PATH, "r") as f:
 
 df=pd.read_parquet(MODEL_DATASET)
 
-FEATURE_STATS={
-    c:{
-        "min":float(df[c].min()),
-        "max":float(df[c].max())
+FEATURE_STATS = {
+    c: {
+        "min": float(df[c].min()),
+        "p95": float(df[c].quantile(0.95))
     }
     for group in SOURCE_WEIGHTS.values()
     for c in group
 }
 
 
-def normalize(feature,value):
-    stats=FEATURE_STATS[feature]
-    mn,mx=stats["min"],stats["max"]
-    if mx==mn:
+def normalize(feature, value):
+    stats = FEATURE_STATS[feature]
+
+    mn = stats["min"]
+    p95 = stats["p95"]
+
+    if p95 <= mn:
         return 0
-    return (value-mn)/(mx-mn)
+
+    score = (value - mn) / (p95 - mn)
+
+    return max(0.0, min(score, 1.0))
 
 
 def calculate_sources(features):
@@ -42,6 +48,8 @@ def calculate_sources(features):
         for feature,weight in weights.items():
 
             value=normalize(feature,features[feature])
+            if feature.startswith("distance_to_"):    
+                value = 1 - value
 
             score+=value*weight
 
