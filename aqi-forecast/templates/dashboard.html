@@ -1,109 +1,454 @@
-<!-- templates/dashboard.html -->
 <!DOCTYPE html>
 <html>
 
 <head>
     <title>Delhi AQI Forecast</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
     <style>
-        body {
-            margin: 0;
-            font-family: sans-serif;
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;
         }
 
-        #map {
-            height: 90vh;
-            width: 100%;
+        body{
+            background:#f5f5f5;
         }
 
-        #controls {
-            padding: 10px;
-            background: #222;
-            color: white;
+        #controls{
+            padding:10px;
+            background:#222;
+            color:white;
         }
 
-        #slider {
-            width: 300px;
+        #slider{
+            width:300px;
         }
+
+        #dataPanel{
+            display:flex;
+            gap:20px;
+            padding:12px;
+            background:#1a1a1a;
+            color:white;
+            flex-wrap:wrap;
+        }
+
+        .stat-box{
+            min-width:100px;
+        }
+
+        .stat-label{
+            color:#999;
+            font-size:11px;
+            text-transform:uppercase;
+        }
+
+        .stat-value{
+            font-size:20px;
+            font-weight:bold;
+            color:#4fc3f7;
+        }
+
+        #mapContainer{
+            position:relative;
+            width:100%;
+        }
+
+        #map{
+            height:90vh;
+            width:100%;
+        }
+
+        /* ---------- Right Panel ---------- */
+
+        #analysisPanel{
+
+        position:absolute;
+
+        top:20px;
+
+        right:20px;
+
+        width:360px;
+
+        max-height:85vh;
+
+        overflow-y:auto;
+
+        padding:18px;
+
+        border-radius:16px;
+
+        z-index:999;
+
+        backdrop-filter:blur(18px);
+
+        background:rgba(255,255,255,.88);
+
+        border:1px solid rgba(255,255,255,.5);
+
+        box-shadow:0 20px 40px rgba(0,0,0,.18);
+
+        }
+
+        #analysisPanel h2{
+
+            color:#1565c0;
+            margin-bottom:15px;
+
+        }
+
+        .section{
+
+            margin-top:18px;
+
+        }
+
+        .section-title{
+
+            font-weight:bold;
+
+            color:#444;
+
+            margin-bottom:8px;
+
+            font-size:15px;
+
+        }
+
+        .dominant-card{
+            color:white;
+            padding:18px;
+            border-radius:12px;
+            transition:.3s;
+        }
+
+        .dominant-source{
+
+            font-size:22px;
+
+            font-weight:bold;
+
+        }
+
+        .dominant-percent{
+
+            font-size:30px;
+
+            font-weight:bold;
+
+            margin-top:5px;
+
+        }
+
+        .progress-item{
+
+            margin-bottom:10px;
+
+        }
+
+        .progress-header{
+
+            display:flex;
+
+            justify-content:space-between;
+
+            margin-bottom:5px;
+
+            font-size:14px;
+
+        }
+
+        .progress{
+
+            width:100%;
+
+            height:10px;
+
+            background:#ddd;
+
+            border-radius:10px;
+
+            overflow:hidden;
+
+        }
+
+        .progress-fill{
+
+            height:100%;
+
+            background:#1e88e5;
+
+            width:0%;
+
+            transition:width .5s ease;
+
+        }
+
+        .insight{
+
+            background:#eef5ff;
+
+            padding:10px;
+
+            border-radius:8px;
+
+            margin-bottom:8px;
+
+            font-size:14px;
+
+        }
+
+        .action{
+
+            background:#f4fff3;
+
+            padding:10px;
+
+            border-radius:8px;
+
+            margin-bottom:8px;
+
+            font-size:14px;
+
+        }
+
+        #loadingText{
+
+            color:#666;
+
+            text-align:center;
+
+            margin-top:60px;
+
+            line-height:28px;
+
+        }
+
+        .spinner{
+            width:45px;
+            height:45px;
+            border:5px solid #ddd;
+            border-top:5px solid #1976d2;
+            border-radius:50%;
+            animation:spin 1s linear infinite;
+            margin:20px auto;
+        }   
+
+        @keyframes spin{
+
+        from{
+            transform:rotate(0deg);
+        }
+
+        to{
+            transform:rotate(360deg);
+        }
+
+}
+
     </style>
+
 </head>
 
 <body>
-    <div id="controls">
-        <label>Forecast horizon: <span id="horizonLabel">Now</span></label><br>
-        <input type="range" id="slider" min="0" max="3" step="1" value="0">
-        <br>
-        <label><input type="checkbox" id="windToggle"> Show wind</label>
-        <div id="stats" style="margin-top: 8px; color: #ccc;"></div>
+
+<div id="controls">
+
+    <label>
+
+        Forecast horizon:
+
+        <span id="horizonLabel">Now</span>
+
+    </label>
+
+    <br>
+
+    <input type="range"
+           id="slider"
+           min="0"
+           max="3"
+           step="1"
+           value="0">
+
+    <br>
+
+    <label>
+
+        <input type="checkbox" id="windToggle">
+
+        Show wind
+
+    </label>
+
+    <div id="stats"
+         style="margin-top:8px;color:#ccc;">
     </div>
-    <div id="dataPanel" style="
-    display: flex;
-    gap: 20px;
-    padding: 12px;
-    background: #1a1a1a;
-    color: white;
-    font-family: monospace;
-    font-size: 13px;
-    flex-wrap: wrap;
-">
-        <div class="stat-box">
-            <div class="stat-label">AQI (avg)</div>
-            <div class="stat-value" id="statAqi">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Wind Speed</div>
-            <div class="stat-value" id="statWind">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Wind Dir</div>
-            <div class="stat-value" id="statWindDir">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Temp</div>
-            <div class="stat-value" id="statTemp">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Boundary Layer</div>
-            <div class="stat-value" id="statBLH">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Traffic Congestion</div>
-            <div class="stat-value" id="statTraffic">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Fire Activity</div>
-            <div class="stat-value" id="statFire">--</div>
-        </div>
-        <div class="stat-box">
-            <div class="stat-label">Stations Used</div>
-            <div class="stat-value" id="statStations">--</div>
-        </div>
-    </div>
+
+</div>
+
+<div id="dataPanel">
+
+<div class="stat-box">
+    <div class="stat-label">🌫 AQI</div>
+    <div class="stat-value" id="statAqi">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">💨 Wind Speed</div>
+    <div class="stat-value" id="statWind">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">🧭 Wind Direction</div>
+    <div class="stat-value" id="statWindDir">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">🌡 Temperature</div>
+    <div class="stat-value" id="statTemp">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">☁ Boundary Layer</div>
+    <div class="stat-value" id="statBLH">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">🚗 Traffic</div>
+    <div class="stat-value" id="statTraffic">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">🔥 Fire</div>
+    <div class="stat-value" id="statFire">--</div>
+</div>
+
+<div class="stat-box">
+    <div class="stat-label">📡 Stations</div>
+    <div class="stat-value" id="statStations">--</div>
+</div>
+
+</div>
+
+<div id="mapContainer">
+
     <div id="map"></div>
-    <label><input type="checkbox" id="windToggle"> Show wind</label>
 
+    <!-- ============================== -->
 
-    <style>
-        .stat-box {
-            min-width: 100px;
-        }
+    <!-- SOURCE ATTRIBUTION PANEL -->
 
-        .stat-label {
-            color: #888;
-            font-size: 11px;
-            text-transform: uppercase;
-        }
+    <!-- ============================== -->
 
-        .stat-value {
-            font-size: 20px;
-            font-weight: bold;
-            color: #4fc3f7;
-        }
-    </style>
+    <div id="analysisPanel">
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+        <h2>🌍 Air Quality Analysis</h2>
+
+        <div id="loadingText">
+
+        <div class="spinner"></div>
+
+            <br>
+
+        <h3>Analyzing Pollution Sources...</h3>
+
+        <p style="margin-top:10px;color:#666;">
+        Click on any AQI grid to analyse the pollution sources.
+        </p>
+
+        </div>
+
+        <div id="analysisContent" style="display:none;">
+
+            <div class="section">
+
+                <div class="section-title">
+
+                    📍 Selected Location
+
+                </div>
+
+                <div id="locationText"></div>
+
+            </div>
+
+            <div class="section">
+
+                <div class="section-title">
+
+                    🥇 Dominant Pollution Source
+
+                </div>
+
+                <div class="dominant-card">
+
+                    <div id="dominantSource"
+                         class="dominant-source">
+                    </div>
+
+                    <div id="dominantPercent"
+                         class="dominant-percent">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="section">
+
+                <div class="section-title">
+
+                    📊 Source Contributions
+
+                </div>
+
+                <div id="progressContainer"></div>
+
+            </div>
+
+            <div class="section">
+
+                <div class="section-title">
+
+                    💡 AI Insights
+
+                </div>
+
+                <div id="insightsContainer"></div>
+
+            </div>
+
+            <div class="section">
+
+                <div class="section-title">
+
+                    🚨 Recommended Actions
+
+                </div>
+
+                <div id="actionsContainer"></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+
 </body>
 
 </html>

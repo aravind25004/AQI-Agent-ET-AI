@@ -2,9 +2,10 @@ from flask import Flask, request, jsonify
 from services.feature_builder import build_features
 from services.attribution_engine import calculate_sources
 from services.recommendation_engine import generate_recommendations
+from flask_cors import CORS
 
 app = Flask(__name__)
-
+CORS(app)
 
 @app.route("/", methods=["GET"])
 def home():

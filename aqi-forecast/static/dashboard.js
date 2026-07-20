@@ -8,6 +8,25 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors'
 }).addTo(map);
 let gridData = [];
+const sourceColors = {
+    Industry: "#F57C00",
+    Traffic: "#D32F2F",
+    Fire: "#8E24AA",
+    Urban: "#6D4C41",
+    Atmospheric: "#0288D1",
+    Weather: "#00ACC1",
+    Green: "#43A047"
+};
+
+const sourceIcons = {
+    Industry: "🏭",
+    Traffic: "🚗",
+    Fire: "🔥",
+    Urban: "🏙",
+    Atmospheric: "🌫",
+    Weather: "🌦",
+    Green: "🌳"
+};
 
 async function loadData() {
     const response = await fetch("/api/grid_forecast");
@@ -99,13 +118,27 @@ function renderGrid(horizonIndex) {
             [cell.lat, cell.lon],
             [cell.lat + cellSize, cell.lon + cellSize]
         ];
-        L.rectangle(bounds, {
-            fillColor: aqiToColor(cell[key], minVal, maxVal),
-            fillOpacity: 0.5,
-            stroke: false
-        })
-        .bindPopup(`AQI (${horizonLabels[horizonIndex]}): ${cell[key].toFixed(1)}`)
-        .addTo(gridLayer);
+        
+        const rect = L.rectangle(bounds, {
+        fillColor: aqiToColor(cell[key], minVal, maxVal),
+        fillOpacity: 0.5,
+        stroke: false
+        });
+
+        rect.bindPopup(`AQI (${horizonLabels[horizonIndex]}): ${cell[key].toFixed(1)}`);
+
+        // Click on AQI grid cell
+        rect.on("click", function () {
+
+         console.log("GRID CLICKED");
+
+        const lat = cell.lat + cellSize / 2;
+        const lon = cell.lon + cellSize / 2;
+
+        loadSourceAttribution(lat, lon);
+        });
+
+        rect.addTo(gridLayer);
     });
 
     updateStats(horizonIndex);
@@ -135,6 +168,7 @@ function updateDataPanel(horizonIndex) {
 loadData()
 
 let windLayer = L.layerGroup().addTo(map);
+let selectedMarker = null;
 
 function windDirectionToRotation(winddir) {
     // winddir is "from" direction; arrow should point where wind is GOING (opposite)
@@ -178,4 +212,236 @@ document.getElementById("windToggle").addEventListener("change", (e) => {
     } else {
         windLayer.clearLayers();
     }
+});
+
+async function loadSourceAttribution(lat, lon) {
+
+    // remove previous marker
+    if (selectedMarker) {
+        map.removeLayer(selectedMarker);
+    }
+
+    if (selectedMarker) {
+    map.removeLayer(selectedMarker);
+    }
+
+    selectedMarker = L.circleMarker([lat, lon], {
+    radius: 8,
+    color: "#ff0000",
+    weight: 3,
+    fillColor: "#ffeb3b",
+    fillOpacity: 1
+    }).addTo(map);
+
+    selectedMarker.bringToFront();
+    map.flyTo([lat, lon], 12, {
+    duration: 0.8
+});
+
+    document.getElementById("loadingText").style.display = "block";
+    document.getElementById("loadingText").innerHTML = `
+    <div class="spinner"></div>
+    <h3>Analyzing Pollution Sources...</h3>`;
+
+    document.getElementById("analysisContent").style.display = "none";
+
+    try {
+
+        const response = await fetch("http://127.0.0.1:5001/predict", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                latitude: lat,
+                longitude: lon
+            })
+
+        });
+
+        const data = await response.json();
+
+        renderAnalysis(data);
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        document.getElementById("loadingText").innerHTML =
+            "Unable to connect to Source Attribution API.";
+
+    }
+
+}
+
+function renderAnalysis(data) {
+
+    document.getElementById("loadingText").style.display = "none";
+
+    document.getElementById("analysisContent").style.display = "block";
+
+    document.getElementById("locationText").innerHTML =
+
+        `<b>Latitude:</b> ${data.location.latitude.toFixed(5)}<br>
+         <b>Longitude:</b> ${data.location.longitude.toFixed(5)}`;
+
+    //--------------------------------------------------------
+
+    // Find dominant source
+
+    //--------------------------------------------------------
+
+    let dominant = "";
+
+    let dominantValue = -1;
+
+    Object.entries(data.source_contribution).forEach(([k,v])=>{
+
+        if(v>dominantValue){
+
+            dominant=k;
+
+            dominantValue=v;
+
+        }
+
+    });
+
+    document.getElementById("dominantSource").innerHTML =
+    `${sourceIcons[dominant]} ${dominant}`;
+
+    document.getElementById("dominantPercent").innerHTML =
+        dominantValue.toFixed(1)+" %";
+    document.querySelector(".dominant-card").style.background =
+    sourceColors[dominant];
+
+    //--------------------------------------------------------
+
+    // Progress bars
+
+    //--------------------------------------------------------
+
+    let html="";
+
+    Object.entries(data.source_contribution)
+
+        .sort((a,b)=>b[1]-a[1])
+
+        .forEach(([name,val])=>{
+
+            html+=`
+
+            <div class="progress-item">
+
+                <div class="progress-header">
+
+                    <span>${sourceIcons[name]} ${name}</span>
+
+                    <span>${val.toFixed(1)}%</span>
+
+                </div>
+
+                <div class="progress">
+
+                    <div class="progress-fill"
+                    style="width:${val}%;
+                    background:${sourceColors[name]};">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            `;
+
+        });
+
+    document.getElementById("progressContainer").innerHTML=html;
+
+    //--------------------------------------------------------
+
+    // Insights
+
+    //--------------------------------------------------------
+
+    html="";
+
+    Object.entries(data.source_contribution)
+
+        .sort((a,b)=>b[1]-a[1])
+
+        .slice(0,3)
+
+        .forEach(([name,val])=>{
+
+            html+=`
+
+            <div class="insight">
+
+            <b>${sourceIcons[name]} ${name}</b> contributes
+
+            <b>${val.toFixed(1)}%</b>
+
+            to pollution at this location.
+
+            </div>
+
+            `;
+
+        });
+
+    document.getElementById("insightsContainer").innerHTML=html;
+
+    //--------------------------------------------------------
+
+    // Actions
+
+    //--------------------------------------------------------
+
+    html="";
+
+    data.recommendations.forEach(r=>{
+
+        html+=`
+
+        <div class="action"
+        style="
+        border-left:6px solid ${sourceColors[r.source]};
+        ">
+        <b>${sourceIcons[r.source]} ${r.source}</b>
+
+        <br>
+
+        ${r.recommendation}
+
+        </div>
+
+        `;
+
+    });
+
+    document.getElementById("actionsContainer").innerHTML=html;
+
+}
+// ===================================
+// Click anywhere on map
+// ===================================
+
+map.on("click", function(e){
+
+    console.log("MAP CLICKED");
+
+    console.log(e.latlng);
+
+    const lat = e.latlng.lat;
+    const lon = e.latlng.lng;
+
+    loadSourceAttribution(lat, lon);
+
 });
