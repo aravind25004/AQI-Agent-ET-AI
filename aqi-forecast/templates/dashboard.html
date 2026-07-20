@@ -1,0 +1,109 @@
+<!-- templates/dashboard.html -->
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Delhi AQI Forecast</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            margin: 0;
+            font-family: sans-serif;
+        }
+
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+
+        #controls {
+            padding: 10px;
+            background: #222;
+            color: white;
+        }
+
+        #slider {
+            width: 300px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="controls">
+        <label>Forecast horizon: <span id="horizonLabel">Now</span></label><br>
+        <input type="range" id="slider" min="0" max="3" step="1" value="0">
+        <br>
+        <label><input type="checkbox" id="windToggle"> Show wind</label>
+        <div id="stats" style="margin-top: 8px; color: #ccc;"></div>
+    </div>
+    <div id="dataPanel" style="
+    display: flex;
+    gap: 20px;
+    padding: 12px;
+    background: #1a1a1a;
+    color: white;
+    font-family: monospace;
+    font-size: 13px;
+    flex-wrap: wrap;
+">
+        <div class="stat-box">
+            <div class="stat-label">AQI (avg)</div>
+            <div class="stat-value" id="statAqi">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Wind Speed</div>
+            <div class="stat-value" id="statWind">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Wind Dir</div>
+            <div class="stat-value" id="statWindDir">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Temp</div>
+            <div class="stat-value" id="statTemp">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Boundary Layer</div>
+            <div class="stat-value" id="statBLH">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Traffic Congestion</div>
+            <div class="stat-value" id="statTraffic">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Fire Activity</div>
+            <div class="stat-value" id="statFire">--</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Stations Used</div>
+            <div class="stat-value" id="statStations">--</div>
+        </div>
+    </div>
+    <div id="map"></div>
+    <label><input type="checkbox" id="windToggle"> Show wind</label>
+
+
+    <style>
+        .stat-box {
+            min-width: 100px;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4fc3f7;
+        }
+    </style>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+
+</html>

@@ -34,7 +34,7 @@ def get_data():
                     "longitude": lon,
                     "hourly": "windspeed_10m,winddirection_10m,temperature_2m,boundary_layer_height,precipitation",
                     "past_days": 35,
-                    "forecast_days": 3
+                    "forecast_days": 7
                 },
                 timeout=10
             )
