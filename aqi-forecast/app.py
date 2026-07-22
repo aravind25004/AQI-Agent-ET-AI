@@ -18,6 +18,14 @@ app.register_blueprint(windarrow_bp)
 def home():
     return render_template("dashboard.html")
 
+@app.route('/intro2')
+def intro():
+    return render_template("intro2.html")
+
+@app.route('/conc')
+def conc():
+    return render_template("conclusion.html")
+
 if __name__ == '__main__':
     print(app.url_map)
     app.run(debug=True)

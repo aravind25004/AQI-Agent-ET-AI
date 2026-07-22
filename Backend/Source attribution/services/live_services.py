@@ -16,7 +16,7 @@ WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 
 # NASA FIRMS endpoint using environment variable NASA_FIRMS_API_KEY
-API_KEY = os.getenv("NASA_FIRMS_API_KEY")
+API_KEY = "df86ff7a5815b94a72b7bc0415df7134"
 if not API_KEY:
     raise RuntimeError(
         "NASA_FIRMS_API_KEY environment variable is not set. "

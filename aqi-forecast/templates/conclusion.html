@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AQI Intelligence Platform — Conclusion</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#12161d;
+  --fg:#edece6;
+  --muted:#8a92a3;
+  --amber:#e8963a;
+  --teal:#4cc9c0;
+  --green:#5cb85c;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:'Inter',sans-serif;
+  overflow:hidden;
+}
+
+#grid-bg{
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-columns:repeat(24,1fr);
+  grid-template-rows:repeat(14,1fr);
+  gap:2px;
+  padding:2px;
+  z-index:0;
+}
+
+.cell{
+  background:rgba(255,255,255,.02);
+  animation:pulse 6s ease-in-out infinite;
+  animation-delay:calc(var(--d)*1s);
+}
+
+@keyframes pulse{
+  0%,100%{background:rgba(255,255,255,.02);}
+  50%{background:var(--cell-color,rgba(232,150,58,.10));}
+}
+
+main{
+  position:relative;
+  z-index:1;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:0 24px;
+  opacity:0;
+  animation:rise 1.1s ease-out forwards .2s;
+}
+
+@keyframes rise{
+  from{
+    opacity:0;
+    transform:translateY(14px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  letter-spacing:.12em;
+  color:var(--teal);
+  text-transform:uppercase;
+  margin-bottom:18px;
+}
+
+.eyebrow::before{
+  content:"● ";
+  color:var(--amber);
+}
+
+h1{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:clamp(34px,5vw,62px);
+  line-height:1.08;
+  max-width:16ch;
+}
+
+h1 span{
+  color:var(--amber);
+}
+
+.sub{
+  margin-top:22px;
+  max-width:52ch;
+  color:var(--muted);
+  line-height:1.6;
+  font-size:clamp(15px,1.6vw,18px);
+}
+
+.cards{
+  margin-top:42px;
+  display:flex;
+  gap:18px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+
+.card{
+  width:170px;
+  padding:18px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.025);
+  border-radius:12px;
+}
+
+.card .icon{
+  font-size:24px;
+  margin-bottom:10px;
+}
+
+.card h3{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:17px;
+  margin-bottom:8px;
+}
+
+.card p{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+}
+
+.footer{
+  margin-top:40px;
+  font-family:'JetBrains Mono',monospace;
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:.05em;
+}
+
+.footer b{
+  color:var(--fg);
+  font-weight:500;
+}
+</style>
+</head>
+
+<body>
+
+<div id="grid-bg"></div>
+
+<main>
+
+<div class="eyebrow">
+AQI FORECASTING · REASONING · RECOMMENDATIONS
+</div>
+
+<h1>
+Turning air quality data into <span>actionable intelligence.</span>
+</h1>
+
+<p class="sub">
+Our platform combines forecasting, source attribution, explainable reasoning,
+and personalized recommendations into a single workflow—helping users understand
+not only what the air quality will be, but why it changes and how to respond.
+</p>
+
+<div class="cards">
+
+<div class="card">
+<div class="icon">📈</div>
+<h3>Forecast</h3>
+<p>Predict upcoming AQI trends using environmental and satellite data.</p>
+</div>
+
+<div class="card">
+<div class="icon">🧠</div>
+<h3>Reason</h3>
+<p>Explain the major factors influencing pollution at every location.</p>
+</div>
+
+<div class="card">
+<div class="icon">💡</div>
+<h3>Recommend</h3>
+<p>Provide practical actions for citizens and decision makers.</p>
+</div>
+
+</div>
+
+<div class="footer">
+<b>Predict.</b> Understand. <b>Act.</b>
+</div>
+
+</main>
+
+<script>
+const grid = document.getElementById("grid-bg");
+
+for(let i=0;i<24*14;i++){
+
+    const cell=document.createElement("div");
+    cell.className="cell";
+
+    cell.style.setProperty("--d",(Math.random()*6).toFixed(2));
+
+    const r=Math.random();
+
+    if(r<0.06){
+        cell.style.setProperty("--cell-color","rgba(232,150,58,.18)");
+    }
+    else if(r<0.12){
+        cell.style.setProperty("--cell-color","rgba(76,201,192,.14)");
+    }
+    else if(r<0.16){
+        cell.style.setProperty("--cell-color","rgba(92,184,92,.12)");
+    }
+
+    grid.appendChild(cell);
+}
+</script>
+
+</body>
+</html>
