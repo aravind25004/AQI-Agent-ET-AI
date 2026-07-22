@@ -1,0 +1,83 @@
+{
+  "Bengaluru": {
+    "wards": [
+      {
+        "ward_id": "BLR-W01",
+        "ward_name": "Yelahanka",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 4,
+          "schools": 26,
+          "elderly_percent": 8.1,
+          "outdoor_workers_estimate": 920,
+          "respiratory_cases_per_10k": 183
+        }
+      },
+      {
+        "ward_id": "BLR-W02",
+        "ward_name": "Mahadevapura",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 6,
+          "schools": 34,
+          "elderly_percent": 7.4,
+          "outdoor_workers_estimate": 1400,
+          "respiratory_cases_per_10k": 227
+        }
+      },
+      {
+        "ward_id": "BLR-W03",
+        "ward_name": "BOMMANAHALLI",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 5,
+          "schools": 31,
+          "elderly_percent": 9.3,
+          "outdoor_workers_estimate": 1620,
+          "respiratory_cases_per_10k": 244
+        }
+      }
+    ]
+  },
+  "Chennai": {
+    "wards": [
+      {
+        "ward_id": "CHE-W01",
+        "ward_name": "Tondiarpet",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 7,
+          "schools": 29,
+          "elderly_percent": 8.5,
+          "outdoor_workers_estimate": 1320,
+          "respiratory_cases_per_10k": 231
+        }
+      },
+      {
+        "ward_id": "CHE-W02",
+        "ward_name": "Anna Nagar",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 9,
+          "schools": 41,
+          "elderly_percent": 10.7,
+          "outdoor_workers_estimate": 760,
+          "respiratory_cases_per_10k": 174
+        }
+      },
+      {
+        "ward_id": "CHE-W03",
+        "ward_name": "Sholinganallur",
+        "aqi_forecast": {},
+        "vulnerability": {
+          "hospitals": 4,
+          "schools": 24,
+          "elderly_percent": 6.4,
+          "outdoor_workers_estimate": 1580,
+          "respiratory_cases_per_10k": 212
+        }
+      }
+    ]
+  }
+}
+

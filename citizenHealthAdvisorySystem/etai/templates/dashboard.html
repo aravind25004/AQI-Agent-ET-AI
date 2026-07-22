@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Citizen Air Quality Dashboard</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f3f7ff;
+      --card: #ffffff;
+      --ink: #102a43;
+      --muted: #52667a;
+      --line: #dce6f2;
+      --brand: #0b5ed7;
+      --brand-dark: #073b8a;
+      --surface: #f8fbff;
+      --success: #2a9d8f;
+      --warning: #f8961e;
+      --danger: #c1121f;
+      --shadow: 0 8px 28px rgba(15, 45, 91, 0.09);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 360px at 5% -20%, #d9ecff 0%, rgba(217,236,255,0) 70%),
+        radial-gradient(900px 360px at 95% -20%, #d8e6ff 0%, rgba(216,230,255,0) 70%),
+        var(--bg);
+    }
+    header {
+      padding: 20px 24px 14px;
+      background: linear-gradient(90deg, #07264a, #0d3f77);
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+    header h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.2px;
+    }
+    .subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    .toolbar {
+      margin: 14px 24px 0;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #edf4ff;
+      border: 1px solid #cddfff;
+      color: #204a87;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px 24px 24px;
+    }
+    #map { height: 60vh; min-height: 440px; border-radius: 12px; }
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+    label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    select, button {
+      border-radius: 10px;
+      border: 1px solid #cdd8e7;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    select:focus, button:focus {
+      outline: 2px solid #bfdbfe;
+      outline-offset: 1px;
+    }
+    #fetchRecommendation {
+      background: linear-gradient(180deg, var(--brand), var(--brand-dark));
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 170px;
+    }
+    #printBulletin {
+      background: #edf4ff;
+      border: 1px solid #cddfff;
+      color: #204a87;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #fetchRecommendation[disabled] {
+      opacity: 0.7;
+      cursor: wait;
+    }
+    pre {
+      white-space: pre-wrap;
+      background: #f3f7fd;
+      border: 1px solid #dce8f7;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 220px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    .legend { background: white; padding: 8px; line-height: 1.4; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.2); }    .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; }
+    .aqi-label {
+      background: rgba(0, 48, 73, 0.92);
+      color: #fff;
+      border: 1px solid #fff;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .console-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .console-grid .full { grid-column: 1 / -1; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    .card h4 { margin: 0 0 6px 0; font-size: 14px; color: #1d3557; }
+    .metric { font-size: 20px; font-weight: 800; letter-spacing: 0.1px; }
+    .chip { display: inline-block; padding: 3px 9px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .city-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .city-table th, .city-table td { border-bottom: 1px solid #e9eef5; padding: 6px 4px; text-align: left; }
+    .section-title { margin: 10px 0 6px 0; font-size: 14px; color: #1d3557; }
+    details { margin-top: 8px; }
+
+
+    .impact-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .impact-cell { background: #fff; border: 1px solid #e1e8f0; border-radius: 10px; padding: 8px; }
+    .impact-cell strong { display: block; margin-bottom: 4px; color: #1d3557; font-size: 12px; }
+    .trend-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .insight-block {
+      background: #fff;
+      border: 1px solid #e3ebf6;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .insight-block h5 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #34557f;
+      border-bottom: 1px solid #eef3fa;
+      padding-bottom: 6px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #f0f4fa;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: #64748b; font-weight: 600; }
+    .kv .v { color: #0f2c4d; font-weight: 700; text-align: right; word-break: break-word; }
+    .insight-empty { color: #7286a3; font-size: 13px; }
+    .action-plan { margin: 4px 0 0 0; padding-left: 0; list-style: none; }
+    .action-plan li {
+      position: relative;
+      padding: 8px 10px 8px 34px;
+      margin-bottom: 6px;
+      background: #eef7f4;
+      border: 1px solid #cfe9e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: #114b3f;
+      font-weight: 600;
+    }
+    .action-plan li::before {
+      content: "✔";
+      position: absolute;
+      left: 12px;
+      top: 8px;
+      color: #2a9d8f;
+      font-weight: 800;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #d6e2f3;
+      background: #fff;
+      color: #16324f;
+    }
+    #bulletin {
+      margin-top: 10px;
+      background: #ffffff;
+      border: 1px solid #dce6f2;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #bulletin h4 { margin: 0 0 6px 0; }
+    #bulletin p { margin: 5px 0; }
+    .chan-btn {
+      background: linear-gradient(180deg, #12a594, #0e7c6f);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .chan-btn.ghost {
+      background: #eef2f7;
+      color: #33475b;
+      border: 1px solid #d3deea;
+    }
+    .chan-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .delivery-log {
+      background: #0f2740;
+      color: #d7ecff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-family: "Consolas", monospace;
+      max-height: 160px;
+      overflow: auto;
+      line-height: 1.5;
+    }
+    .delivery-log .sent { color: #7ff0c8; }
+    .delivery-log .muted { color: #8fb2d6; }
+    .print-only { display: none; }
+    @media print {
+      header,
+      .toolbar,
+      #map,
+      #fetchRecommendation,
+      #printBulletin,
+      details,
+      .legend {
+        display: none !important;
+      }
+      .panel { box-shadow: none !important; border: none !important; }
+      .print-only { display: block; margin-bottom: 8px; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+    @media (max-width: 1100px) {
+      #map { height: 55vh; min-height: 380px; }
+      .cards { grid-template-columns: 1fr; }
+      .console-grid { grid-template-columns: 1fr; }
+      .impact-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Citizen Health Risk Advisory Dashboard</h2>
+    <div class="subtitle">Real-time AQI, health risk, and personalised advisories in your regional language</div>
+  </header>
+  <section class="toolbar">
+    <div class="row">
+      <label for="horizon">Forecast Horizon</label>
+      <select id="horizon">
+        <option value="0">Now</option>
+        <option value="24" selected>24h</option>
+        <option value="48">48h</option>
+        <option value="72">72h</option>
+      </select>
+      <button id="useMyLocation" type="button">📍 Use My Location</button>
+      <span class="badge">or tap map to pin</span>
+      <span id="coords" class="badge">Lat: -, Lon: -</span>
+    </div>
+    <div class="row" style="margin-top: 10px;">
+      <label for="ageGroup">I am</label>
+      <select id="ageGroup">
+        <option value="adult" selected>Adult (18-59)</option>
+        <option value="child">Child (≤12)</option>
+        <option value="senior">Senior (60+)</option>
+      </select>
+      <label for="occupation">Work</label>
+      <select id="occupation">
+        <option value="general" selected>Indoor / General</option>
+        <option value="outdoor_worker">Outdoor worker</option>
+        <option value="driver">Driver / Delivery</option>
+        <option value="student">Student</option>
+        <option value="homemaker">Homemaker</option>
+      </select>
+      <label class="badge" style="cursor:pointer;">
+        <input type="checkbox" id="respiratory" style="vertical-align:middle;" /> Respiratory condition
+      </label>
+      <label for="language">Language</label>
+      <select id="language">
+        <option value="" selected>Auto (by state)</option>
+        <option value="hi">Hindi</option>
+        <option value="kn">Kannada</option>
+        <option value="ta">Tamil</option>
+        <option value="te">Telugu</option>
+        <option value="ml">Malayalam</option>
+        <option value="mr">Marathi</option>
+        <option value="bn">Bengali</option>
+        <option value="gu">Gujarati</option>
+        <option value="pa">Punjabi</option>
+      </select>
+      <button id="fetchRecommendation" type="button">Get My Advisory</button>
+      <button id="printBulletin" type="button">Print Bulletin</button>
+    </div>
+  </section>
+  <main>
+    <div class="panel">
+      <div class="row" style="margin-bottom: 12px;">
+        <span class="badge">10 Metro AQI Squares</span>
+        <span class="badge">Click Anywhere in India</span>
+      </div>
+      <div id="map"></div>
+    </div>
+    <div class="panel">
+      <h3>Citizen Advisory Console</h3>
+      <div class="cards">
+        <div class="card">
+          <h4>Selected Location</h4>
+          <div id="locationText">Click any point in India.</div>
+        </div>
+        <div class="card">
+          <h4>AQI & Risk</h4>
+          <div class="metric" id="aqiMetric">AQI --</div>
+          <div id="riskChip"></div>
+        </div>
+      </div>
+
+      <div class="console-grid">
+        <div class="card full">
+          <h4>Recommendation (English)</h4>
+          <div id="recommendationEn">Waiting for location selection.</div>
+        </div>
+
+        <div class="card full">
+          <h4>Recommendation (Local Language)</h4>
+          <div id="recommendationLocal">ಸ್ಥಳೀಯ ಭಾಷೆಯಲ್ಲಿ ಸಲಹೆ ಇಲ್ಲಿ ತೋರಿಸಲಾಗುತ್ತದೆ.</div>
+        </div>
+
+        <div class="card full">
+          <h4>Your Action Plan</h4>
+          <ul id="actionPlan" class="action-plan">
+            <li>Generate a recommendation to see specific actions.</li>
+          </ul>
+        </div>
+
+        <div class="card full">
+          <h4>Push This Advisory to Citizens</h4>
+          <div class="row" style="margin-bottom:8px;">
+            <button id="pushMobile" type="button" class="chan-btn">📱 Send to Mobile</button>
+            <button id="pushDisplay" type="button" class="chan-btn">🖥️ Public Display</button>
+            <button id="pushIvr" type="button" class="chan-btn">📞 IVR Voice Call</button>
+            <button id="speakStop" type="button" class="chan-btn ghost">⏹ Stop Voice</button>
+          </div>
+          <div id="deliveryLog" class="delivery-log">No advisories pushed yet.</div>
+        </div>
+
+        <div class="card">
+          <h4>At-Risk Group Impact</h4>
+          <div class="impact-grid">
+            <div class="impact-cell">
+              <strong>Elderly</strong>
+              <div id="impactElderly">--</div>
+            </div>
+            <div class="impact-cell">
+              <strong>Outdoor Workers</strong>
+              <div id="impactOutdoor">--</div>
+            </div>
+            <div class="impact-cell">
+              <strong>Respiratory</strong>
+              <div id="impactRespiratory">--</div>
+            </div>
+            <div class="impact-cell">
+              <strong>Children (Schools)</strong>
+              <div id="impactChildren">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>AQI Trend (Now / 24h / 48h / 72h)</h4>
+          <div id="trendPills" class="trend-pills">
+            <span class="pill">Now: --</span>
+            <span class="pill">24h: --</span>
+            <span class="pill">48h: --</span>
+            <span class="pill">72h: --</span>
+          </div>
+        </div>
+
+        <div class="card full">
+          <h4>Detailed Insights (Live API Data)</h4>
+          <div id="detailedInsights" class="insights-grid">
+            <div class="insight-empty">Generate a recommendation to see full data insights.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bulletin">
+        <div class="print-only"><strong>Citizen Advisory Bulletin</strong></div>
+        <h4>Citizen Advisory Bulletin</h4>
+        <p id="bulletinLocation">Location: --</p>
+        <p id="bulletinAqi">AQI: --</p>
+        <p id="bulletinRisk">Risk: --</p>
+        <p id="bulletinAdviceEn">English: --</p>
+        <p id="bulletinAdviceLocal">Regional: --</p>
+      </div>
+    </div>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const horizonSelect = document.getElementById("horizon");
+    const coordsEl = document.getElementById("coords");
+    const locationText = document.getElementById("locationText");
+    const aqiMetric = document.getElementById("aqiMetric");
+    const riskChip = document.getElementById("riskChip");
+    const recommendationEn = document.getElementById("recommendationEn");
+    const recommendationLocal = document.getElementById("recommendationLocal");
+    const actionPlan = document.getElementById("actionPlan");
+    const impactElderly = document.getElementById("impactElderly");
+    const impactOutdoor = document.getElementById("impactOutdoor");
+    const impactRespiratory = document.getElementById("impactRespiratory");
+    const impactChildren = document.getElementById("impactChildren");
+    const fetchButton = document.getElementById("fetchRecommendation");
+    const printBulletin = document.getElementById("printBulletin");
+    const detailedInsights = document.getElementById("detailedInsights");
+    const trendPills = document.getElementById("trendPills");
+    const ageGroupSelect = document.getElementById("ageGroup");
+    const occupationSelect = document.getElementById("occupation");
+    const respiratoryCheck = document.getElementById("respiratory");
+    const languageSelect = document.getElementById("language");
+    const useMyLocationBtn = document.getElementById("useMyLocation");
+    const pushMobileBtn = document.getElementById("pushMobile");
+    const pushDisplayBtn = document.getElementById("pushDisplay");
+    const pushIvrBtn = document.getElementById("pushIvr");
+    const speakStopBtn = document.getElementById("speakStop");
+    const deliveryLog = document.getElementById("deliveryLog");
+    const bulletinLocation = document.getElementById("bulletinLocation");
+    const bulletinAqi = document.getElementById("bulletinAqi");
+    const bulletinRisk = document.getElementById("bulletinRisk");
+    const bulletinAdviceEn = document.getElementById("bulletinAdviceEn");
+    const bulletinAdviceLocal = document.getElementById("bulletinAdviceLocal");
+    const map = L.map("map").setView([22.9734, 78.6569], 5);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+
+    let selectedMarker = null;
+    let metroLayer = null;
+    let metroLabelLayer = null;
+    let selectedLatLon = null;
+    let latestAdvisoryData = null;
+
+    function riskColorFromLevel(level) {
+      if (level === "Critical") return "#c1121f";
+      if (level === "High") return "#ef476f";
+      if (level === "Elevated") return "#f8961e";
+      return "#2a9d8f";
+    }
+
+    function scaleSquarePolygon(feature, factor) {
+      const coords = feature.geometry.coordinates[0]; // [ [lon, lat], ... ]
+      const center = feature.properties.center || [coords[0][1], coords[0][0]]; // [lat, lon]
+      const cLat = center[0];
+      const cLon = center[1];
+      const scaled = coords.map(([lon, lat]) => {
+        const dLon = lon - cLon;
+        const dLat = lat - cLat;
+        return [cLon + dLon * factor, cLat + dLat * factor];
+      });
+      return {
+        ...feature,
+        geometry: {
+          ...feature.geometry,
+          coordinates: [scaled],
+        },
+      };
+    }
+
+    const legend = L.control({ position: "bottomright" });
+    let legendDiv = null;
+
+    function computeDynamicScale(features) {
+      const values = (features || [])
+        .map((f) => Number(f.properties?.aqi))
+        .filter((v) => Number.isFinite(v))
+        .sort((a, b) => a - b);
+
+      if (!values.length) {
+        return {
+          thresholds: [0, 50, 100, 150, 200],
+          colors: ["#2a9d8f", "#90be6d", "#ffb703", "#f8961e", "#ef476f"],
+          labels: ["Low", "Mild", "Moderate", "High", "Very High"],
+        };
+      }
+
+      const min = values[0];
+      const max = values[values.length - 1];
+      const span = Math.max(1, max - min);
+      const step = span / 5;
+      const thresholds = [
+        min,
+        min + step,
+        min + step * 2,
+        min + step * 3,
+        min + step * 4,
+      ];
+      return {
+        thresholds,
+        colors: ["#2a9d8f", "#90be6d", "#ffb703", "#f8961e", "#ef476f"],
+        labels: ["Low", "Guarded", "Moderate", "High", "Severe"],
+      };
+    }
+
+    function colorForDynamicAqi(aqi, scale) {
+      if (!Number.isFinite(aqi)) return "#6c757d";
+      const t = scale.thresholds;
+      if (aqi < t[1]) return scale.colors[0];
+      if (aqi < t[2]) return scale.colors[1];
+      if (aqi < t[3]) return scale.colors[2];
+      if (aqi < t[4]) return scale.colors[3];
+      return scale.colors[4];
+    }
+
+    function dynamicBand(aqi, scale) {
+      if (!Number.isFinite(aqi)) return "Unavailable";
+      const t = scale.thresholds;
+      if (aqi < t[1]) return scale.labels[0];
+      if (aqi < t[2]) return scale.labels[1];
+      if (aqi < t[3]) return scale.labels[2];
+      if (aqi < t[4]) return scale.labels[3];
+      return scale.labels[4];
+    }
+
+    function pillColor(aqi) {
+      const val = Number(aqi);
+      if (!Number.isFinite(val)) return "#6c757d";
+      if (val <= 50) return "#2a9d8f";
+      if (val <= 100) return "#90be6d";
+      if (val <= 200) return "#ffb703";
+      if (val <= 300) return "#f8961e";
+      if (val <= 400) return "#ef476f";
+      return "#c1121f";
+    }
+
+    function renderTrendPills(aqiForecast) {
+      const f = aqiForecast || {};
+      const points = [
+        ["Now", f["0"]],
+        ["24h", f["24"]],
+        ["48h", f["48"]],
+        ["72h", f["72"]],
+      ];
+      trendPills.innerHTML = points.map(([label, value]) => {
+        const bg = pillColor(value);
+        const text = value != null ? value : "--";
+        return `<span class="pill" style="background:${bg};color:#fff;border-color:${bg};">${label}: ${text}</span>`;
+      }).join("");
+    }
+
+    function fmt(value) {
+      if (value === null || value === undefined || value === "") return "--";
+      if (typeof value === "number") return Number.isInteger(value) ? value : value.toFixed(2);
+      return String(value);
+    }
+
+    function kvRows(pairs) {
+      return pairs
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${fmt(v)}</span></div>`)
+        .join("");
+    }
+
+    function insightBlock(title, rowsHtml) {
+      if (!rowsHtml) return "";
+      return `<div class="insight-block"><h5>${title}</h5>${rowsHtml}</div>`;
+    }
+
+    function renderDetailedInsights(data) {
+      if (!data || data.error) {
+        detailedInsights.innerHTML = `<div class="insight-empty">No insights available.</div>`;
+        return;
+      }
+
+      const coords = data.coordinates || {};
+      const official = data.official_aqi || {};
+      const risk = data.risk || {};
+      const vuln = data.vulnerability_context || {};
+      const pollutants = (data.exposure_context || {}).pollutants || {};
+      const source = data.source_attribution || {};
+      const contribution = source.source_contribution || {};
+      const impact = data.at_risk_group_impact || {};
+
+      const blocks = [];
+
+      blocks.push(insightBlock("Location & Metric", kvRows([
+        ["City", data.city],
+        ["State", data.state],
+        ["Country", data.country],
+        ["Latitude", coords.latitude],
+        ["Longitude", coords.longitude],
+        ["AQI Metric", data.aqi_metric],
+        ["Horizon (h)", data.forecast_horizon_hours],
+        ["Data Source", data.data_source],
+      ])));
+
+      blocks.push(insightBlock("AQI & Risk", kvRows([
+        ["Forecast AQI", data.forecast_aqi],
+        ["AQI Band", data.aqi_band],
+        ["Risk Level", risk.risk_level],
+        ["Risk Score", risk.risk_score],
+        ["Vulnerability Score", risk.vulnerability_score],
+        ["Intervention", data.intervention_hint],
+      ])));
+
+      blocks.push(insightBlock("Official AQI (Reference)", kvRows([
+        ["US AQI", official.us_aqi],
+        ["US Category", official.us_category],
+        ["European AQI", official.european_aqi],
+        ["App Risk (US)", official.app_risk_level_from_us_aqi],
+      ])));
+
+      blocks.push(insightBlock("AQI Forecast Horizons", kvRows([
+        ["Now", (data.aqi_forecast || {})["0"]],
+        ["24h", (data.aqi_forecast || {})["24"]],
+        ["48h", (data.aqi_forecast || {})["48"]],
+        ["72h", (data.aqi_forecast || {})["72"]],
+      ])));
+
+      blocks.push(insightBlock("Pollutants (Now)", kvRows([
+        ["PM2.5", pollutants.pm2_5],
+        ["PM10", pollutants.pm10],
+        ["NO2", pollutants.nitrogen_dioxide],
+        ["O3", pollutants.ozone],
+        ["SO2", pollutants.sulphur_dioxide],
+        ["CO", pollutants.carbon_monoxide],
+      ])));
+
+      blocks.push(insightBlock("Local Vulnerability Profile", kvRows([
+        ["Hospitals Nearby", vuln.hospitals],
+        ["Schools Nearby", vuln.schools],
+        ["Elderly %", vuln.elderly_percent],
+        ["Outdoor Workers", vuln.outdoor_workers_estimate],
+        ["Respiratory / 10k", vuln.respiratory_cases_per_10k],
+      ])));
+
+      blocks.push(insightBlock("At-Risk Impact", kvRows([
+        ["Elderly", (impact.elderly || {}).level],
+        ["Outdoor Workers", (impact.outdoor_workers || {}).level],
+        ["Respiratory", (impact.respiratory || {}).level],
+        ["Children (Schools)", (impact.children_schools || {}).level],
+      ])));
+
+      const contribRows = Object.entries(contribution)
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .map(([k, v]) => [k, `${Number(v).toFixed(1)}%`]);
+      blocks.push(insightBlock("Source Attribution", kvRows(contribRows)));
+
+      detailedInsights.innerHTML = blocks.filter(Boolean).join("") ||
+        `<div class="insight-empty">No detailed insights available.</div>`;
+    }
+
+    function renderBulletin(data, lat, lon) {
+      if (!data) return;
+      const city = data.city || "Selected Location";
+      const state = data.state || "Unknown State";
+      const risk = (data.risk || {}).risk_level || "--";
+      const eng = (data.recommendations || {}).english || "--";
+      const reg = (data.recommendations || {}).regional || "--";
+      bulletinLocation.textContent = `Location: ${city}, ${state} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+      bulletinAqi.textContent = `AQI: ${data.forecast_aqi ?? "--"} (${data.aqi_metric || "CPCB-like"})`;
+      bulletinRisk.textContent = `Risk: ${risk}`;
+      bulletinAdviceEn.textContent = `English: ${eng}`;
+      bulletinAdviceLocal.textContent = `Regional: ${reg}`;
+    }
+
+    function renderLegend(scale) {
+      if (!legendDiv) return;
+      const t = scale.thresholds.map((v) => Math.round(v));
+      legendDiv.innerHTML = [
+        "<strong>Metro AQI Spread (Dynamic)</strong><br>",
+        `<span class="swatch" style="background:${scale.colors[0]}"></span><${t[1]} (${scale.labels[0]})<br>`,
+        `<span class="swatch" style="background:${scale.colors[1]}"></span>${t[1]}-${t[2]} (${scale.labels[1]})<br>`,
+        `<span class="swatch" style="background:${scale.colors[2]}"></span>${t[2]}-${t[3]} (${scale.labels[2]})<br>`,
+        `<span class="swatch" style="background:${scale.colors[3]}"></span>${t[3]}-${t[4]} (${scale.labels[3]})<br>`,
+        `<span class="swatch" style="background:${scale.colors[4]}"></span>${t[4]}+ (${scale.labels[4]})`,
+      ].join("");
+    }
+
+    legend.onAdd = function() {
+      legendDiv = L.DomUtil.create("div", "legend");
+      legendDiv.innerHTML = "<strong>Loading AQI legend...</strong>";
+      return legendDiv;
+    };
+    legend.addTo(map);
+
+    async function loadMetroAreas() {
+      const hours = Number(horizonSelect.value);
+      const res = await fetch(`/api/v1/metros/areas?hours_ahead=${hours}`);
+      const geojson = await res.json();
+      const scale = computeDynamicScale(geojson.features || []);
+      renderLegend(scale);
+      const displayGeojson = {
+        ...geojson,
+        features: (geojson.features || []).map((f) => scaleSquarePolygon(f, 6.0)),
+      };
+
+
+      if (metroLayer) {
+        metroLayer.remove();
+      }
+      if (metroLabelLayer) {
+        metroLabelLayer.remove();
+      }
+
+      metroLayer = L.geoJSON(displayGeojson, {
+        style: (feature) => ({
+          color: "#1d3557",
+          weight: 2,
+          fillOpacity: 0.82,
+          fillColor: colorForDynamicAqi(Number(feature.properties?.aqi), scale),
+        }),
+        onEachFeature: (feature, layer) => {
+          const p = feature.properties;
+          const aqiValue = Number(p.aqi);
+          const aqiLabel = Number.isFinite(aqiValue) ? Math.round(aqiValue) : "N/A";
+          layer.bindPopup(`${p.city} - ${p.area}<br>${p.aqi_metric || "India CPCB-like AQI"}: ${aqiLabel}<br>Band: ${dynamicBand(aqiValue, scale)}`);
+        },
+      }).addTo(map);
+
+      const labels = [];
+      (geojson.features || []).forEach((feature) => {
+        const p = feature.properties;
+        const center = p.center || [feature.geometry.coordinates[0][0][1], feature.geometry.coordinates[0][0][0]];
+        const html = `<div class="aqi-label">${p.city}: ${p.aqi_label || "AQI N/A"}</div>`;
+        labels.push(L.marker([center[0], center[1]], {
+          icon: L.divIcon({ className: "", html, iconSize: null }),
+          interactive: false,
+        }));
+      });
+      metroLabelLayer = L.layerGroup(labels).addTo(map);
+    }
+
+    function readCitizenProfile() {
+      const ageGroup = ageGroupSelect.value;
+      const ageMap = { child: 8, adult: 35, senior: 68 };
+      return {
+        age: ageMap[ageGroup] ?? 35,
+        age_group: ageGroup,
+        occupation: occupationSelect.value,
+        has_respiratory_issue: respiratoryCheck.checked,
+      };
+    }
+
+    async function loadAdvisoryForLocation(lat, lon) {
+      fetchButton.disabled = true;
+      fetchButton.textContent = "Loading...";
+      try {
+        const body = {
+          latitude: lat,
+          longitude: lon,
+          language: languageSelect.value || "",
+          hours_ahead: Number(horizonSelect.value),
+          profile: readCitizenProfile(),
+        };
+        const res = await fetch("/api/v1/location/advisory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        latestAdvisoryData = data;
+
+        if (data.error) {
+          locationText.textContent = data.error;
+          aqiMetric.textContent = "AQI --";
+          riskChip.innerHTML = "";
+          recommendationEn.textContent = "No recommendation due to data fetch failure.";
+          recommendationLocal.textContent = "ಡೇಟಾ ಲಭ್ಯವಿಲ್ಲ.";
+          actionPlan.innerHTML = `<li>No actions available.</li>`;
+          impactElderly.textContent = "--";
+          impactRespiratory.textContent = "--";
+          impactChildren.textContent = "--";
+          detailedInsights.innerHTML = `<div class="insight-empty">No insights available.</div>`;
+          return;
+        }
+
+        const city = data.city || "Selected Location";
+        const state = data.state || "Unknown State";
+        locationText.textContent = `${city}, ${state} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+
+        const level = (data.risk || {}).risk_level || "Moderate";
+        const score = (data.risk || {}).risk_score;
+        const official = data.official_aqi || {};
+        aqiMetric.textContent = `AQI ${data.forecast_aqi ?? "--"} (${(data.exposure_context || {}).aqi_metric || "CPCB-like"})`;
+        riskChip.innerHTML = `<span class="chip" style="background:${riskColorFromLevel(level)};">${level}${score != null ? ` (${score})` : ""}</span>`;
+        if (official.us_aqi != null) {
+          riskChip.innerHTML += ` <span class="chip" style="background:#1d3557;">US AQI ${official.us_aqi}: ${official.us_category || "Unknown"}</span>`;
+        }
+
+        const bilingual = data.recommendations || {};
+        recommendationEn.textContent = bilingual.english || "No English recommendation.";
+        recommendationLocal.textContent = bilingual.regional || "No local-language recommendation.";
+        const actions = bilingual.action_items || [];
+        actionPlan.innerHTML = actions.length
+          ? actions.map((a) => `<li>${a}</li>`).join("")
+          : `<li>No specific actions returned for this location.</li>`;
+        renderTrendPills(data.aqi_forecast || {});
+        renderBulletin(data, lat, lon);
+        renderDetailedInsights(data);
+
+        const impact = data.at_risk_group_impact || {};
+        const elderly = impact.elderly || {};
+        const outdoor = impact.outdoor_workers || {};
+        const respiratory = impact.respiratory || {};
+        const children = impact.children_schools || {};
+        impactElderly.innerHTML = `<span class="chip" style="background:${riskColorFromLevel(elderly.level)};">${elderly.level || "--"}</span> ${elderly.score != null ? `(${elderly.score})` : ""}`;
+        impactOutdoor.innerHTML = `<span class="chip" style="background:${riskColorFromLevel(outdoor.level)};">${outdoor.level || "--"}</span> ${outdoor.score != null ? `(${outdoor.score})` : ""}`;
+        impactRespiratory.innerHTML = `<span class="chip" style="background:${riskColorFromLevel(respiratory.level)};">${respiratory.level || "--"}</span> ${respiratory.score != null ? `(${respiratory.score})` : ""}`;
+        impactChildren.innerHTML = `<span class="chip" style="background:${riskColorFromLevel(children.level)};">${children.level || "--"}</span> ${children.score != null ? `(${children.score})` : ""}${children.schools_nearby != null ? ` · ${children.schools_nearby} schools` : ""}`;
+
+
+        if (selectedMarker) {
+          selectedMarker.remove();
+        }
+        selectedMarker = L.marker([lat, lon]).addTo(map);
+        selectedMarker.bindPopup(`${city}, ${state}<br>AQI ${data.forecast_aqi} (${level})`).openPopup();
+      } catch (error) {
+        locationText.textContent = "Unable to load recommendation. Please try again.";
+        recommendationEn.textContent = "Request failed due to network or service issue.";
+        recommendationLocal.textContent = "ಸೇವೆಯಲ್ಲಿ ತಾತ್ಕಾಲಿಕ ಸಮಸ್ಯೆ ಇದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+      } finally {
+        fetchButton.disabled = false;
+        fetchButton.textContent = "Get My Advisory";
+      }
+    }
+
+
+    map.on("click", async (evt) => {
+      const lat = Number(evt.latlng.lat.toFixed(5));
+      const lon = Number(evt.latlng.lng.toFixed(5));
+      coordsEl.textContent = `Lat: ${lat}, Lon: ${lon}`;
+
+      selectedLatLon = { lat, lon };
+      locationText.textContent = `Location pinned at (${lat.toFixed(4)}, ${lon.toFixed(4)}). Press Get My Advisory.`;
+
+      if (selectedMarker) {
+        selectedMarker.remove();
+      }
+      selectedMarker = L.marker([lat, lon]).addTo(map);
+      selectedMarker.bindPopup(`Selected location<br>Lat ${lat}, Lon ${lon}`).openPopup();
+    });
+
+    fetchButton.addEventListener("click", async () => {
+      if (!selectedLatLon) {
+        locationText.textContent = "Please tap a location on the map or use 'Use My Location' first.";
+        return;
+      }
+      await loadAdvisoryForLocation(selectedLatLon.lat, selectedLatLon.lon);
+    });
+
+    // --- Use My Location (GPS) for real citizens on mobile/desktop ---
+    useMyLocationBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        locationText.textContent = "Geolocation is not supported on this device. Please tap the map instead.";
+        return;
+      }
+      useMyLocationBtn.disabled = true;
+      useMyLocationBtn.textContent = "📍 Locating...";
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lon = Number(pos.coords.longitude.toFixed(5));
+          coordsEl.textContent = `Lat: ${lat}, Lon: ${lon}`;
+          selectedLatLon = { lat, lon };
+          map.setView([lat, lon], 9);
+          if (selectedMarker) selectedMarker.remove();
+          selectedMarker = L.marker([lat, lon]).addTo(map);
+          selectedMarker.bindPopup("Your location").openPopup();
+          useMyLocationBtn.disabled = false;
+          useMyLocationBtn.textContent = "📍 Use My Location";
+          await loadAdvisoryForLocation(lat, lon);
+        },
+        (err) => {
+          locationText.textContent = "Could not get your location (" + err.message + "). Please tap the map.";
+          useMyLocationBtn.disabled = false;
+          useMyLocationBtn.textContent = "📍 Use My Location";
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    // --- Multi-channel push (Mobile / Public Display / IVR) ---
+    function logDelivery(channel, detail) {
+      const time = new Date().toLocaleTimeString();
+      const line = `<div><span class="sent">✔ ${time}</span> <strong>${channel}</strong> <span class="muted">${detail}</span></div>`;
+      if (deliveryLog.textContent.startsWith("No advisories")) {
+        deliveryLog.innerHTML = line;
+      } else {
+        deliveryLog.innerHTML = line + deliveryLog.innerHTML;
+      }
+    }
+
+    async function pushToChannel(channel) {
+      if (!latestAdvisoryData || latestAdvisoryData.error) {
+        locationText.textContent = "Generate an advisory first, then push it.";
+        return;
+      }
+      const formatRes = await fetch("/api/v1/channel-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel, advisory: latestAdvisoryData }),
+      });
+      const formatData = await formatRes.json();
+      const formatted = formatData.formatted || {};
+
+      await fetch("/api/v1/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: formatted }),
+      });
+      return formatted;
+    }
+
+    // Speak text aloud (browser TTS) as a real IVR-style voice call.
+    const langVoiceMap = {
+      hi: "hi-IN", kn: "kn-IN", ta: "ta-IN", te: "te-IN",
+      ml: "ml-IN", mr: "mr-IN", bn: "bn-IN", gu: "gu-IN", pa: "pa-IN", en: "en-IN",
+    };
+    function speak(text, langCode) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const target = langVoiceMap[langCode] || "en-IN";
+      utter.lang = target;
+      const voices = window.speechSynthesis.getVoices();
+      const match = voices.find((v) => v.lang === target) || voices.find((v) => v.lang.startsWith(target.split("-")[0]));
+      if (match) utter.voice = match;
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+
+    pushMobileBtn.addEventListener("click", async () => {
+      const f = await pushToChannel("mobile");
+      if (f) logDelivery("📱 Mobile", `"${(f.title || "Alert")}" queued (priority: ${f.priority || "normal"})`);
+    });
+
+    pushDisplayBtn.addEventListener("click", async () => {
+      const f = await pushToChannel("display");
+      if (f) logDelivery("🖥️ Public Display", `ticker updated (${f.icon || "info"})`);
+    });
+
+    pushIvrBtn.addEventListener("click", async () => {
+      const f = await pushToChannel("ivr");
+      if (f) {
+        const langCode = f.voice_profile || "en";
+        logDelivery("📞 IVR Voice", `calling out in '${langCode}'`);
+        speak(f.tts_text || f.tts_text_english || "", langCode);
+      }
+    });
+
+    speakStopBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    printBulletin.addEventListener("click", () => {
+      if (!latestAdvisoryData) {
+        locationText.textContent = "Generate one recommendation first, then print bulletin.";
+        return;
+      }
+      window.print();
+    });
+
+    horizonSelect.addEventListener("change", () => {
+      loadMetroAreas();
+      if (selectedLatLon) {
+        loadAdvisoryForLocation(selectedLatLon.lat, selectedLatLon.lon);
+      }
+    });
+
+    loadMetroAreas();
+  </script>
+</body>
+</html>
